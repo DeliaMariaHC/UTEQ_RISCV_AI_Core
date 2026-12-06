@@ -1,0 +1,70 @@
+
+# Project: UTEQ-RISC-V AI Core
+# Workflow: Control Unit Functional Verification
+# Authors: Delia Hurtado and Ruben Velazquez
+# Universidad Tecnologica de Queretaro (UTEQ)
+# Mexico, 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: UTEQ RV32E Control Unit Verification
+
+on:
+  push:
+    branches:
+      - development-v1
+  pull_request:
+    branches:
+      - main
+      - development-v1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-control-unit:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+
+      - name: Create simulation directory
+        run: mkdir -p build
+
+      - name: Compile control unit testbench
+        run: |
+          iverilog -g2012 -Wall \
+            -s tb_control_unit \
+            -o build/tb_control_unit \
+            src/control_unit.v \
+            test/tb_control_unit.v
+
+      - name: Run functional verification
+        shell: bash
+        run: |
+          set -o pipefail
+          vvp build/tb_control_unit | tee build/control_unit_results.log
+
+      - name: Validate simulation results
+        run: |
+          grep -F "ALL CONTROL UNIT TESTS PASSED" \
+            build/control_unit_results.log
+
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UTEQ-control-unit-verification
+          path: |
+            build/control_unit_results.log
+            control_unit.vcd
+          if-no-files-found: warn
