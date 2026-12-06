@@ -1,0 +1,66 @@
+# Project: UTEQ-RISC-V AI Core
+# Authors: Delia Hurtado and Ruben Velazquez
+# Universidad Tecnologica de Queretaro (UTEQ)
+# Mexico, 2026
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: UTEQ RV32E Program Counter Verification
+
+on:
+  push:
+    branches:
+      - development-v1
+      - main
+
+  pull_request:
+
+  workflow_dispatch:
+
+jobs:
+
+  verify-program-counter:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+
+      - name: Compile Program Counter testbench
+        run: |
+          mkdir -p build
+
+          iverilog -g2012 \
+            -s tb_program_counter \
+            -o build/program_counter_sim \
+            src/program_counter.v \
+            test/tb_program_counter.v
+
+      - name: Run functional verification
+        shell: bash
+        run: |
+          set -o pipefail
+
+          vvp build/program_counter_sim \
+            | tee build/program_counter_results.txt
+
+      - name: Validate verification results
+        run: |
+          grep -F "ALL 24 PROGRAM COUNTER CHECKS PASSED" \
+            build/program_counter_results.txt
+
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UTEQ_RV32E_Program_Counter_Results
+          path: |
+            build/program_counter_results.txt
+            program_counter.vcd
