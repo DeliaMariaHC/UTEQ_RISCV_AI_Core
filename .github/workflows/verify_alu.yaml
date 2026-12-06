@@ -1,0 +1,73 @@
+# Project: UTEQ-RISC-V AI Core
+# Authors: Delia Hurtado and Ruben Velazquez
+# Universidad Tecnologica de Queretaro (UTEQ)
+# Mexico, 2026
+# SPDX-License-Identifier: Apache-2.0
+
+name: UTEQ RV32E ALU Verification
+
+on:
+  push:
+    branches:
+      - development-v1
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-alu:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+          iverilog -V
+
+      - name: Create simulation directory
+        run: mkdir -p simulation
+
+      - name: Compile 32-bit ALU
+        run: |
+          iverilog -g2012 -Wall \
+            -s tb_alu \
+            -o simulation/alu_sim \
+            src/alu.v \
+            test/tb_alu.v
+
+      - name: Run ALU functional simulation
+        working-directory: simulation
+        shell: bash
+        run: |
+          set -o pipefail
+          vvp alu_sim | tee verification.log
+
+      - name: Check verification result
+        run: |
+          grep -Fx "ALL 37 ALU CHECKS PASSED" \
+            simulation/verification.log
+
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UTEQ_ALU_Verification
+          path: |
+            simulation/verification.log
+            simulation/alu.vcd
+          if-no-files-found: warn
+          retention-days: 30
