@@ -1,0 +1,74 @@
+# Project: UTEQ-RISC-V AI Core
+# Authors: Delia Hurtado and Ruben Velazquez
+# Universidad Tecnologica de Queretaro (UTEQ)
+# Mexico, 2026
+# SPDX-License-Identifier: Apache-2.0
+
+name: UTEQ MAC and ReLU Verification
+
+on:
+  push:
+    branches:
+      - development-v1
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-mac-relu:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+          iverilog -V
+
+      - name: Create simulation directory
+        run: mkdir -p simulation
+
+      - name: Compile MAC and ReLU
+        run: |
+          iverilog -g2012 -Wall \
+            -s tb_mac_relu \
+            -o simulation/mac_relu_sim \
+            src/mac_unit.v \
+            src/relu_unit.v \
+            test/tb_mac_relu.v
+
+      - name: Run functional simulation
+        working-directory: simulation
+        shell: bash
+        run: |
+          set -o pipefail
+          vvp mac_relu_sim | tee verification.log
+
+      - name: Check verification result
+        run: |
+          grep -E "ALL [0-9]+ CHECKS PASSED" \
+            simulation/verification.log
+
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UTEQ_MAC_ReLU_Verification
+          path: |
+            simulation/verification.log
+            simulation/mac_relu.vcd
+          if-no-files-found: warn
+          retention-days: 30
