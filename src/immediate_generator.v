@@ -1,3 +1,4 @@
+
 /*
  * Project: UTEQ-RISC-V AI Core
  * Module: RV32E Immediate Generator
@@ -17,24 +18,30 @@ module immediate_generator (
     output reg  [31:0] immediate
 );
 
-    localparam IMM_I = 3'b000;
-    localparam IMM_S = 3'b001;
-    localparam IMM_B = 3'b010;
-    localparam IMM_U = 3'b011;
-    localparam IMM_J = 3'b100;
+    // Encoding compatible with instruction_decoder.v
+
+    localparam IMM_NONE = 3'd0;
+    localparam IMM_I    = 3'd1;
+    localparam IMM_S    = 3'd2;
+    localparam IMM_B    = 3'd3;
+    localparam IMM_U    = 3'd4;
+    localparam IMM_J    = 3'd5;
 
     always @(*) begin
 
         case (imm_type)
 
-            // I-Type: 12-bit signed immediate
+            IMM_NONE:
+                immediate = 32'd0;
+
+            // I-Type
             IMM_I:
                 immediate = {
                     {20{instruction[31]}},
                     instruction[31:20]
                 };
 
-            // S-Type: Store instructions
+            // S-Type
             IMM_S:
                 immediate = {
                     {20{instruction[31]}},
@@ -42,7 +49,7 @@ module immediate_generator (
                     instruction[11:7]
                 };
 
-            // B-Type: Conditional branches
+            // B-Type
             IMM_B:
                 immediate = {
                     {19{instruction[31]}},
@@ -53,14 +60,14 @@ module immediate_generator (
                     1'b0
                 };
 
-            // U-Type: Upper immediate
+            // U-Type
             IMM_U:
                 immediate = {
                     instruction[31:12],
                     12'b0
                 };
 
-            // J-Type: Jump instructions
+            // J-Type
             IMM_J:
                 immediate = {
                     {11{instruction[31]}},
@@ -72,7 +79,7 @@ module immediate_generator (
                 };
 
             default:
-                immediate = 32'b0;
+                immediate = 32'd0;
 
         endcase
 
