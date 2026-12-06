@@ -19,12 +19,14 @@ module tb_immediate_generator;
 
     integer checks;
     integer errors;
-
-    localparam IMM_I = 3'b000;
-    localparam IMM_S = 3'b001;
-    localparam IMM_B = 3'b010;
-    localparam IMM_U = 3'b011;
-    localparam IMM_J = 3'b100;
+    
+    
+    localparam IMM_NONE = 3'b000;
+    localparam IMM_I    = 3'b001;
+    localparam IMM_S    = 3'b010;
+    localparam IMM_B    = 3'b011;
+    localparam IMM_U    = 3'b100;
+    localparam IMM_J    = 3'b101;
 
     immediate_generator dut (
         .instruction(instruction),
@@ -144,12 +146,13 @@ module tb_immediate_generator;
         check(IMM_J, 32'hFFFFF06F, 32'hFFFFFFFE);
 
         // ====================================
-        // INVALID SELECTORS: 3 checks
+        // NONE AND INVALID SELECTORS: 3 checks
         // ====================================
-
-        check(3'b101, 32'hFFFFFFFF, 32'h00000000);
+        
+        check(IMM_NONE, 32'hFFFFFFFF, 32'h00000000);
         check(3'b110, 32'hFFFFFFFF, 32'h00000000);
         check(3'b111, 32'hFFFFFFFF, 32'h00000000);
+
 
         // ====================================
         // FINAL RESULTS
