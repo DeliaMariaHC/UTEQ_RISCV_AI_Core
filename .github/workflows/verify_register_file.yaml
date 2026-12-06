@@ -1,0 +1,80 @@
+# Project: UTEQ-RISC-V AI Core
+# Authors: Delia Hurtado and Ruben Velazquez
+# Universidad Tecnologica de Queretaro (UTEQ)
+# Mexico, 2026
+# SPDX-License-Identifier: Apache-2.0
+
+name: UTEQ RV32E Register File Verification
+
+on:
+  push:
+    branches:
+      - development-v1
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  verify-register-file:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+          iverilog -V
+
+      - name: Create simulation directory
+        run: mkdir -p simulation
+
+      - name: Compile RV32E register file
+        run: |
+          iverilog -g2012 -Wall \
+            -s tb_register_file \
+            -o simulation/register_file_sim \
+            src/register_file.v \
+            test/tb_register_file.v
+
+      - name: Run register file simulation
+        working-directory: simulation
+        shell: bash
+        run: |
+          set -o pipefail
+          vvp register_file_sim | tee verification.log
+
+      - name: Check verification results
+        run: |
+          grep -Fx "Total checks: 85" \
+            simulation/verification.log
+
+          grep -Fx "Total errors: 0" \
+            simulation/verification.log
+
+          grep -Fx "ALL 85 REGISTER FILE CHECKS PASSED" \
+            simulation/verification.log
+
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UTEQ_Register_File_Verification
+          path: |
+            simulation/verification.log
+            simulation/register_file.vcd
+          if-no-files-found: warn
+          retention-days: 30
