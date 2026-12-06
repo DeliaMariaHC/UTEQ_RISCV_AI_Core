@@ -1,0 +1,62 @@
+# Project: UTEQ-RISC-V AI Core
+# Authors: Delia Hurtado and Ruben Velazquez
+# Universidad Tecnologica de Queretaro (UTEQ)
+# Mexico, 2026
+# SPDX-License-Identifier: Apache-2.0
+
+name: UTEQ RV32E Immediate Generator Verification
+
+on:
+  push:
+    branches:
+      - development-v1
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-immediate-generator:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+
+      - name: Create simulation directory
+        run: mkdir -p build
+
+      - name: Compile immediate generator testbench
+        run: |
+          iverilog -g2012 -Wall \
+            -s tb_immediate_generator \
+            -o build/tb_immediate_generator \
+            src/immediate_generator.v \
+            test/tb_immediate_generator.v
+
+      - name: Run functional verification
+        shell: bash
+        run: |
+          set -o pipefail
+          vvp build/tb_immediate_generator \
+            | tee build/immediate_generator_results.log
+          grep -Fx "ALL 32 IMMEDIATE CHECKS PASSED" \
+            build/immediate_generator_results.log
+
+      - name: Upload verification results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immediate-generator-verification
+          path: |
+            build/immediate_generator_results.log
+            immediate_generator.vcd
+          if-no-files-found: warn
